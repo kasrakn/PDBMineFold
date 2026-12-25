@@ -10,8 +10,10 @@
     - [ ] Data loader
     - [ ] Ramachandran plot discretizer code
     - [ ] KDE feature extractor model
+    - [ ] Amino Acid encoder
     - [ ] Attention layer
-    - [ ] 
+    - [ ] Dihedral angle classifier
+    - [ ] NeRF (Dihedral -> polypeptide)
 7. [ ] Testing model with CASP data
 
 ## Literature Review
