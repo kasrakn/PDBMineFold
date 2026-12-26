@@ -3,7 +3,7 @@
 ## Implementation
 1. [x] Create the repository
 2. [x] Download and run the PDBMine database
-3. [ ] Run PDBMine server and make queries
+3. [x] Run PDBMine server and make queries
 4. [ ] Collect Ramachandran KDE plots w/ 3, 5, 7 window sizes for each data used for training and validation.
 5. [ ] Collect CASP data for blind-testing the model.
 6. [ ] Implement the model and experiments
