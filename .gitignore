@@ -1,6 +1,8 @@
 ### Project Specific ###
 data/
 
+scripts/outputs/
+
 
 ### Language Specific -- Python ###
 # Byte-compiled / optimized / DLL files
