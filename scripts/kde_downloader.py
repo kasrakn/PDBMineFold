@@ -1,6 +1,6 @@
 import asyncio
 import aiohttp
-
+import random
 
 async def producer(queue:asyncio.Queue, items: list):
     for item in items:
@@ -11,7 +11,7 @@ async def fetch_worker(worker_id: int, queue:asyncio.Queue, session: aiohttp.Cli
         url, data = await queue.get()
         try:            
             # Do the processes on that item
-            async with session.post(url, data) as response:
+            async with session.post(url, data=data) as response:
                 response.raise_for_status()
                 data = await response.json()
                 
@@ -33,6 +33,37 @@ async def fetch_worker(worker_id: int, queue:asyncio.Queue, session: aiohttp.Cli
             
         finally:
             await queue.task_done
+            
+        
+RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}    
+
+async def new_fetch(worker_id: int, queue: asyncio.Queue, session: aiohttp.ClientSession, max_attempts: int=5):
+    while True:
+        url, data = await queue.get()
+        
+        for attempt in range(max_attempts):
+            try:
+                async with session.post(url=url, data=data) as response:
+                    response.raise_for_status()
+                    return await response.json()
+            except aiohttp.ClientResponseError as e:
+                if e.status not in RETRYABLE_STATUS:
+                    raise("Failed to send the request. " + e)
+                
+                if attempt == max_attempts - 1:
+                    raise(f"Reached the maximum number of attemps on {url}")
+            except (
+                aiohttp.ClientConnectionError,
+                aiohttp.ClientPayloadError,
+                aiohttp.ClientTimeout
+            ):
+                if attempt == max_attempts - 1:
+                    raise(f"Reached the maximum number of attemps on {url}")
+            
+            # Exponential backoff with full jitter
+            backoff = min(30, 2 ** attempt)
+            delay = random(0, backoff)
+            await asyncio.sleep(delay)
 
 async def main():
     """ if using concurrency
@@ -61,6 +92,8 @@ async def main():
         
         # Feed the queue
         await producer(queue, urls)
+        
+        # TODO: add sentinal terminal signals
         
         # Wait until all the items in the queue have been processed
         await queue.join()
